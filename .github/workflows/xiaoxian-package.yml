@@ -1,0 +1,22 @@
+name: Xiaoxian Remote Package
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "xiaoxian-v*"
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  package:
+    # Reuse the upstream Flutter/Rust build matrix for Windows, macOS and Android.
+    # Signing secrets are optional; unsigned artifacts are produced when they are absent.
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      upload-artifact: true
+      upload-tag: ${{ github.ref_name }}
+      publish-update-metadata: false
+    secrets: inherit

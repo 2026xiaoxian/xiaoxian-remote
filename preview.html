@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小闲远程 · 界面预览</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --accent: #0071ff;
+      --accent-dark: #005bd4;
+      --ink: #182033;
+      --muted: #7b8496;
+      --line: #e7eaf0;
+      --panel: #f7f8fa;
+      --success: #32bea6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 34px;
+      background: #eef1f5;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid rgba(0, 113, 255, .25);
+      outline-offset: 3px;
+    }
+    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .preview-heading {
+      width: min(1120px, 100%);
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .preview-heading h1 { margin: 0; font-size: 18px; letter-spacing: .02em; }
+    .preview-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .demo-badge {
+      flex: none;
+      padding: 7px 11px;
+      border: 1px solid #d8dde6;
+      border-radius: 7px;
+      background: rgba(255,255,255,.55);
+      color: #5e687a;
+      font-size: 12px;
+    }
+    .window {
+      width: min(1120px, 100%);
+      min-height: 680px;
+      margin: auto;
+      overflow: hidden;
+      border: 1px solid #dce1e9;
+      border-radius: 13px;
+      background: white;
+      box-shadow: 0 20px 60px rgba(30, 42, 65, .12), 0 2px 8px rgba(30, 42, 65, .05);
+    }
+    .titlebar {
+      height: 44px;
+      padding: 0 17px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfd;
+      color: #606a7b;
+      font-size: 12px;
+    }
+    .traffic { display: flex; gap: 8px; }
+    .traffic i { width: 11px; height: 11px; border-radius: 50%; background: #d7dce4; }
+    .traffic i:first-child { background: #ff5f57; }
+    .traffic i:nth-child(2) { background: #febc2e; }
+    .traffic i:nth-child(3) { background: #28c840; }
+    .window-title { justify-self: end; display: flex; align-items: center; gap: 7px; }
+    .window-title img { width: 17px; height: 17px; border-radius: 4px; }
+    .app-body { display: grid; grid-template-columns: 276px 1fr; min-height: 636px; }
+    .local-pane {
+      padding: 30px 23px 20px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; margin-bottom: 38px; }
+    .brand img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 4px 12px rgba(7, 52, 122, .16); }
+    .brand strong { display: block; font-size: 18px; letter-spacing: .04em; }
+    .brand span { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+    .local-pane h2 { margin: 0 0 8px; font-size: 20px; font-weight: 650; }
+    .local-tip { margin: 0 0 26px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+    .credential { position: relative; padding: 0 0 0 14px; margin-bottom: 26px; }
+    .credential::before { content: ""; position: absolute; inset: 3px auto 3px 0; width: 2px; background: var(--accent); }
+    .credential-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+    .credential-value { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 7px; }
+    .credential-value strong { font-family: "SFMono-Regular", Consolas, monospace; font-size: 18px; font-weight: 600; letter-spacing: .04em; }
+    .credential-value.password strong { font-size: 21px; letter-spacing: .12em; }
+    .icon-button {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: #9aa3b2;
+    }
+    .icon-button:hover { background: #e9edf3; color: var(--accent); }
+    .security-note { display: flex; gap: 9px; padding: 12px; border-radius: 8px; background: #edf4ff; color: #5e6e85; font-size: 11px; line-height: 1.7; }
+    .security-note .icon { flex: none; margin-top: 2px; color: var(--accent); }
+    .online { margin-top: auto; padding-top: 20px; display: flex; align-items: center; gap: 9px; border-top: 1px solid var(--line); color: #596577; font-size: 12px; }
+    .online-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 4px rgba(50,190,166,.1); }
+    .remote-pane { min-width: 0; display: flex; flex-direction: column; background: #fff; }
+    .remote-content { padding: 28px 30px 0; }
+    .connect-card { max-width: 520px; padding: 23px 25px 20px; border: 1px solid var(--line); border-radius: 13px; }
+    .connect-card h2 { margin: 0 0 6px; font-size: 19px; }
+    .connect-card > p { margin: 0 0 19px; color: var(--muted); font-size: 12px; }
+    .connect-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+    .id-input { min-width: 0; height: 47px; padding: 0 15px; border: 1px solid #dfe4ec; border-radius: 7px; color: var(--ink); background: #fff; font-size: 16px; letter-spacing: .05em; transition: border-color .15s, box-shadow .15s; }
+    .id-input::placeholder { color: #a5adba; font-size: 14px; letter-spacing: 0; }
+    .id-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,113,255,.08); outline: none; }
+    .connect-button { height: 47px; padding: 0 22px; display: flex; align-items: center; gap: 13px; border: 0; border-radius: 7px; background: var(--accent); color: #fff; font-weight: 600; }
+    .connect-button:hover { background: var(--accent-dark); }
+    .connection-features { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 12px; color: #8a93a3; font-size: 10px; }
+    .connection-features span { display: flex; align-items: center; gap: 4px; }
+    .connection-features .icon { width: 12px; height: 12px; color: var(--success); }
+    .peers { margin-top: 27px; }
+    .peer-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .tabs { display: flex; gap: 25px; }
+    .tab { position: relative; padding: 0 1px 13px; border: 0; background: transparent; color: var(--muted); font-size: 13px; }
+    .tab.active { color: var(--accent); font-weight: 600; }
+    .tab.active::after { content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--accent); }
+    .peer-count { color: #9aa3b2; font-size: 11px; }
+    .peer-list { margin: 0; padding: 8px 0 0; list-style: none; }
+    .peer-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 13px; padding: 13px 10px; border-radius: 8px; cursor: pointer; }
+    .peer-item:hover { background: #f6f8fb; }
+    .device-icon { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 9px; background: #eef4fc; color: #4c78aa; }
+    .device-icon .icon { width: 21px; height: 21px; }
+    .peer-name { margin: 0 0 5px; font-size: 13px; font-weight: 600; }
+    .peer-meta { display: flex; flex-wrap: wrap; gap: 8px; color: #8b94a3; font-size: 10px; }
+    .peer-status { display: flex; align-items: center; gap: 6px; color: #7d8797; font-size: 11px; }
+    .peer-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .empty-state { padding: 42px 20px; text-align: center; color: var(--muted); font-size: 13px; }
+    .remote-footer { margin-top: auto; padding: 13px 20px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); color: #697487; font-size: 11px; }
+    .remote-footer .online-dot { width: 7px; height: 7px; box-shadow: none; }
+    .toast { position: fixed; left: 50%; bottom: 28px; z-index: 5; padding: 11px 17px; border-radius: 8px; background: #202a3a; color: white; font-size: 13px; box-shadow: 0 8px 30px rgba(0,0,0,.18); opacity: 0; transform: translate(-50%, 10px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    [hidden] { display: none !important; }
+    @media (max-width: 760px) {
+      body { padding: 0; background: white; }
+      .preview-heading { padding: 17px 18px; margin: 0; }
+      .preview-heading p { display: none; }
+      .window { min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+      .titlebar { display: none; }
+      .app-body { display: block; min-height: 0; }
+      .local-pane { padding: 24px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { margin-bottom: 25px; }
+      .local-pane h2, .local-tip, .security-note { display: none; }
+      .credential { margin-bottom: 18px; }
+      .online { margin-top: 3px; padding-top: 14px; }
+      .remote-content { padding: 22px 18px 30px; }
+      .connect-card { padding: 20px 16px; }
+      .connect-row { grid-template-columns: 1fr; }
+      .connect-button { justify-content: center; }
+      .peer-item { padding-right: 4px; padding-left: 4px; }
+      .peer-status { display: none; }
+      .remote-footer { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5"/><path d="M18.2 9A7 7 0 0 0 6.1 6.1L4 11m16 2-2.1 4.9A7 7 0 0 1 5.8 15"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 7.8 7.5 9.5 4.3-1.7 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+  </svg>
+
+  <header class="preview-heading">
+    <div><h1>小闲远程</h1><p>Windows / macOS 桌面端首页</p></div>
+    <span class="demo-badge">静态界面预览 · 非远控运行版</span>
+  </header>
+
+  <main class="window" aria-label="小闲远程桌面端界面演示">
+    <div class="titlebar">
+      <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+      <span>小闲远程</span>
+      <span class="window-title"><img src="flutter/assets/icon.svg" alt="">桌面端</span>
+    </div>
+    <div class="app-body">
+      <aside class="local-pane">
+        <div class="brand">
+          <img src="flutter/assets/icon.svg" alt="小闲远程图标">
+          <div><strong>小闲远程</strong><span>Xiaoxian Remote</span></div>
+        </div>
+        <h2>你的桌面</h2>
+        <p class="local-tip">将设备 ID 和临时密码分享给可信的人，即可接受远程连接。</p>
+        <section class="credential" aria-label="本机设备 ID">
+          <div class="credential-label"><span>设备 ID</span><span>本机</span></div>
+          <div class="credential-value">
+            <strong id="local-id">1 234 567 890</strong>
+            <button class="icon-button copy-button" data-copy="1234567890" aria-label="复制设备 ID" title="复制设备 ID"><svg class="icon"><use href="#i-copy"/></svg></button>
+          </div>
+        </section>
+        <section class="credential" aria-label="本机临时密码">
+          <div class="credential-label"><span>临时密码</span><span>一次性</span></div>
+          <div class="credential-value password">
+            <strong id="password">X7Q9P2</strong>
+            <div>
+              <button class="icon-button" id="refresh-password" aria-label="刷新临时密码" title="刷新临时密码"><svg class="icon"><use href="#i-refresh"/></svg></button>
+              <button class="icon-button copy-button" data-copy-target="password" aria-label="复制临时密码" title="复制临时密码"><svg class="icon"><use href="#i-copy"/></svg></button>
+            </div>
+          </div>
+        </section>
+        <div class="security-note"><svg class="icon"><use href="#i-shield"/></svg><span>密码验证通过后，仍需本机点击接受。仅将连接信息分享给你信任的人。</span></div>
+        <div class="online"><span class="online-dot"></span><span>公共服务已就绪</span></div>
+      </aside>
+
+      <section class="remote-pane">
+        <div class="remote-content">
+          <section class="connect-card" aria-labelledby="connect-title">
+            <h2 id="connect-title">远程控制</h2>
+            <p>输入对方设备 ID，开始安全连接</p>
+            <form class="connect-row" id="connect-form">
+              <input class="id-input" id="remote-id" inputmode="numeric" autocomplete="off" placeholder="输入远程设备 ID" aria-label="远程设备 ID">
+              <button class="connect-button" type="submit">连接<svg class="icon"><use href="#i-arrow"/></svg></button>
+            </form>
+            <div class="connection-features">
+              <span><svg class="icon"><use href="#i-check"/></svg>无需配置服务器</span>
+              <span><svg class="icon"><use href="#i-check"/></svg>P2P 优先</span>
+              <span><svg class="icon"><use href="#i-check"/></svg>自动中继</span>
+            </div>
+          </section>
+
+          <section class="peers" aria-label="设备列表">
+            <div class="peer-header">
+              <div class="tabs" role="tablist" aria-label="设备分类">
+                <button class="tab" role="tab" aria-selected="false" data-tab="recent">最近连接</button>
+                <button class="tab active" role="tab" aria-selected="true" data-tab="nearby">附近设备</button>
+                <button class="tab" role="tab" aria-selected="false" data-tab="favorite">收藏</button>
+              </div>
+              <span class="peer-count" id="peer-count">发现 2 台设备</span>
+            </div>
+            <ul class="peer-list" id="nearby-list">
+              <li class="peer-item" tabindex="0" data-id="567890123" data-name="设计工作室 iMac">
+                <div class="device-icon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+                <div><p class="peer-name">设计工作室 iMac</p><div class="peer-meta"><span>567 890 123</span><span>macOS</span><span>同一局域网</span></div></div>
+                <span class="peer-status">在线</span>
+              </li>
+              <li class="peer-item" tabindex="0" data-id="890123456" data-name="办公室 Windows">
+                <div class="device-icon"><svg class="icon"><use href="#i-monitor"/></svg></div>
+                <div><p class="peer-name">办公室 Windows</p><div class="peer-meta"><span>890 123 456</span><span>Windows 11</span><span>同一局域网</span></div></div>
+                <span class="peer-status">在线</span>
+              </li>
+            </ul>
+            <div class="empty-state" id="recent-list" hidden>暂无最近连接记录</div>
+            <div class="empty-state" id="favorite-list" hidden>还没有收藏设备</div>
+          </section>
+        </div>
+        <footer class="remote-footer"><span class="online-dot"></span><span>就绪，可以通过设备 ID 连接</span></footer>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const toast = document.getElementById('toast');
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('已复制：' + text);
+      } catch (_) {
+        showToast('演示内容：' + text);
+      }
+    }
+    document.querySelectorAll('.copy-button').forEach(button => {
+      button.addEventListener('click', () => {
+        const target = button.dataset.copyTarget;
+        copyText(target ? document.getElementById(target).textContent : button.dataset.copy);
+      });
+    });
+    document.getElementById('refresh-password').addEventListener('click', () => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let value = '';
+      for (let i = 0; i < 6; i++) value += chars[Math.floor(Math.random() * chars.length)];
+      document.getElementById('password').textContent = value;
+      showToast('临时密码已刷新（演示）');
+    });
+    const tabs = [...document.querySelectorAll('.tab')];
+    const lists = { nearby: document.getElementById('nearby-list'), recent: document.getElementById('recent-list'), favorite: document.getElementById('favorite-list') };
+    tabs.forEach(tab => tab.addEventListener('click', () => {
+      tabs.forEach(item => { item.classList.toggle('active', item === tab); item.setAttribute('aria-selected', item === tab); });
+      Object.entries(lists).forEach(([name, list]) => list.hidden = name !== tab.dataset.tab);
+      document.getElementById('peer-count').textContent = tab.dataset.tab === 'nearby' ? '发现 2 台设备' : '';
+    }));
+    const remoteId = document.getElementById('remote-id');
+    function selectPeer(peer) {
+      remoteId.value = peer.dataset.id.replace(/(\d{3})(?=\d)/g, '$1 ');
+      remoteId.focus();
+      showToast('已选择「' + peer.dataset.name + '」');
+    }
+    document.querySelectorAll('.peer-item').forEach(peer => {
+      peer.addEventListener('click', () => selectPeer(peer));
+      peer.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectPeer(peer); } });
+    });
+    document.getElementById('connect-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (!remoteId.value.trim()) { remoteId.focus(); showToast('请先输入远程设备 ID'); return; }
+      showToast('界面演示：正式安装包将在这里验证密码并发起连接');
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+name: xiaoxian-signaling
+
+# 仅部署 hbbs（设备 ID 注册 / 连接撮合），不部署 hbbr 中继。
+# 直连打洞失败时会返回明确错误，不会回退到中继。
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server:latest
+    container_name: xiaoxian-hbbs
+    command: hbbs
+    restart: unless-stopped
+    ports:
+      - "21115:21115/tcp" # NAT 类型测试
+      - "21116:21116/tcp" # ID 注册与信令
+      - "21116:21116/udp" # UDP 打洞
+      - "21118:21118/tcp" # WebSocket（可选）
+    volumes:
+      - ./data:/root

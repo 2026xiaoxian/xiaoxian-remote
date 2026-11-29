@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="小闲远程">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0E5CFF"/>
+      <stop offset="1" stop-color="#071C4A"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="228" fill="url(#bg)"/>
+  <rect x="170" y="225" width="570" height="390" rx="30" fill="#FFFFFF"/>
+  <rect x="210" y="250" width="490" height="310" rx="16" fill="#071A42"/>
+  <rect x="427" y="614" width="56" height="60" fill="#FFFFFF"/>
+  <rect x="335" y="667" width="240" height="36" rx="18" fill="#FFFFFF"/>
+  <rect x="642" y="420" width="190" height="330" rx="34" fill="#FFFFFF"/>
+  <rect x="660" y="446" width="154" height="278" rx="24" fill="#071A42"/>
+  <circle cx="638" cy="505" r="9" fill="#4DE1FF"/>
+  <circle cx="669" cy="472" r="6" fill="#4DE1FF"/>
+</svg>
