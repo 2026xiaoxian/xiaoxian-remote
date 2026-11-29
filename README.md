@@ -34,8 +34,8 @@
 
 - 在「设置 → 关于与更新 → 检查更新」中读取本仓库 Releases 的最新版本，与当前版本比较后下载对应平台的安装包。
 - Android：下载完成后调起系统安装器，确认后覆盖安装。
-- Windows / macOS：下载完成后打开安装包（`.exe` / `.msi` / `.dmg`），按提示完成升级。
-- 更新源固定为本仓库 `2026xiaoxian/xiaoxian-remote` 的 GitHub Releases。
+- Windows / macOS：下载完成后打开安装包（`.exe` / `.msi` / `.dmg`），按提示完成升级。macOS 请在拖入「应用程序」前先退出正在运行的「小闲远程」。
+- 更新源固定为本仓库 `2026xiaoxian/xiaoxian-remote` 的 GitHub Releases；检查更新与下载需要设备能够访问 GitHub，网络受限时会提示失败，可在同一位置重试。
 
 ## 发布新版本
 
