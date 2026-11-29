@@ -261,6 +261,75 @@ class MyTheme {
   static const Color button = Color(0xFF2C8CFF);
   static const Color hoverBorder = Color(0xFF999999);
 
+  // Xiaoxian design tokens, see [XColors], [XRadii], [XSpacing] and [XText].
+  static const CardTheme cardTheme = CardTheme(
+    color: XColors.surface,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.card)),
+      side: BorderSide(color: XColors.divider),
+    ),
+  );
+
+  static const CardTheme cardThemeDark = CardTheme(
+    color: XColors.surfaceDark,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.card)),
+      side: BorderSide(color: XColors.dividerDark),
+    ),
+  );
+
+  static const InputDecorationTheme inputTheme = InputDecorationTheme(
+    filled: true,
+    isDense: true,
+    fillColor: XColors.surface,
+    hintStyle: TextStyle(fontSize: 14, color: XColors.textSecondary),
+    contentPadding:
+        EdgeInsets.symmetric(horizontal: XSpacing.md, vertical: XSpacing.md),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.divider),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.divider),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.primary, width: 1.5),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.divider),
+    ),
+  );
+
+  static const InputDecorationTheme inputThemeDark = InputDecorationTheme(
+    filled: true,
+    isDense: true,
+    fillColor: XColors.surfaceDark,
+    hintStyle: TextStyle(fontSize: 14, color: XColors.textSecondaryDark),
+    contentPadding:
+        EdgeInsets.symmetric(horizontal: XSpacing.md, vertical: XSpacing.md),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.dividerDark),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.dividerDark),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.primary, width: 1.5),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(XRadii.input)),
+      borderSide: BorderSide(color: XColors.dividerDark),
+    ),
+  );
+
   // ListTile
   static const ListTileThemeData listTileTheme = ListTileThemeData(
     shape: RoundedRectangleBorder(
@@ -374,11 +443,12 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.light,
     hoverColor: Color.fromARGB(255, 224, 224, 224),
-    scaffoldBackgroundColor: Colors.white,
+    scaffoldBackgroundColor: XColors.pageBackground,
     dialogBackgroundColor: Colors.white,
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
+    cardTheme: cardTheme,
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
@@ -390,16 +460,7 @@ class MyTheme {
       ),
     ),
     scrollbarTheme: scrollbarTheme,
-    inputDecorationTheme: isDesktop
-        ? InputDecorationTheme(
-            fillColor: grayBg,
-            filled: true,
-            isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          )
-        : null,
+    inputDecorationTheme: isDesktop ? inputTheme : null,
     textTheme: const TextTheme(
         titleLarge: TextStyle(fontSize: 19, color: Colors.black87),
         titleSmall: TextStyle(fontSize: 14, color: Colors.black87),
@@ -429,9 +490,9 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
+        backgroundColor: XColors.primary,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(XRadii.input),
         ),
       ),
     ),
@@ -440,7 +501,7 @@ class MyTheme {
         backgroundColor: grayBg,
         foregroundColor: Colors.black87,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(XRadii.input),
         ),
       ),
     ),
@@ -452,7 +513,16 @@ class MyTheme {
         style:
             MenuStyle(backgroundColor: MaterialStatePropertyAll(Colors.white))),
     colorScheme: ColorScheme.light(
-        primary: Colors.blue, secondary: accent, background: grayBg),
+      primary: XColors.primary,
+      onPrimary: Colors.white,
+      secondary: accent,
+      onSecondary: Colors.white,
+      background: XColors.pageBackground,
+      surface: XColors.surface,
+      onSurface: XColors.textPrimary,
+      onSurfaceVariant: XColors.textSecondary,
+      outline: XColors.divider,
+    ),
     popupMenuTheme: PopupMenuThemeData(
         color: Colors.white,
         shape: RoundedRectangleBorder(
@@ -472,11 +542,12 @@ class MyTheme {
     useMaterial3: false,
     brightness: Brightness.dark,
     hoverColor: Color.fromARGB(255, 45, 46, 53),
-    scaffoldBackgroundColor: Color(0xFF18191E),
+    scaffoldBackgroundColor: XColors.pageBackgroundDark,
     dialogBackgroundColor: Color(0xFF18191E),
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
     ),
+    cardTheme: cardThemeDark,
     dialogTheme: DialogTheme(
       elevation: 15,
       shape: RoundedRectangleBorder(
@@ -488,16 +559,7 @@ class MyTheme {
       ),
     ),
     scrollbarTheme: scrollbarThemeDark,
-    inputDecorationTheme: (isDesktop || isWebDesktop)
-        ? InputDecorationTheme(
-            fillColor: Color(0xFF24252B),
-            filled: true,
-            isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          )
-        : null,
+    inputDecorationTheme: (isDesktop || isWebDesktop) ? inputThemeDark : null,
     textTheme: const TextTheme(
       titleLarge: TextStyle(fontSize: 19),
       titleSmall: TextStyle(fontSize: 14),
@@ -532,12 +594,12 @@ class MyTheme {
         : mobileTextButtonTheme,
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: MyTheme.accent,
+        backgroundColor: XColors.primary,
         foregroundColor: Colors.white,
         disabledForegroundColor: Colors.white70,
-        disabledBackgroundColor: Colors.white10,
+        disabledBackgroundColor: XColors.primary.withOpacity(0.4),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(XRadii.input),
         ),
       ),
     ),
@@ -548,7 +610,7 @@ class MyTheme {
         disabledForegroundColor: Colors.white70,
         foregroundColor: Colors.white70,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
+          borderRadius: BorderRadius.circular(XRadii.input),
         ),
       ),
     ),
@@ -560,9 +622,15 @@ class MyTheme {
         style: MenuStyle(
             backgroundColor: MaterialStatePropertyAll(Color(0xFF121212)))),
     colorScheme: ColorScheme.dark(
-      primary: Colors.blue,
+      primary: XColors.primary,
+      onPrimary: Colors.white,
       secondary: accent,
-      background: Color(0xFF24252B),
+      onSecondary: Colors.white,
+      background: XColors.pageBackgroundDark,
+      surface: XColors.surfaceDark,
+      onSurface: XColors.textPrimaryDark,
+      onSurfaceVariant: XColors.textSecondaryDark,
+      outline: XColors.dividerDark,
     ),
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
@@ -2362,35 +2430,40 @@ bool handleUriLink({List<String>? cmdArgs, Uri? uri, String? uriString}) {
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newFileTransfer(id!,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              forceRelay: forceRelay);
         });
         break;
       case UriLinkType.viewCamera:
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newViewCamera(id!,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              forceRelay: forceRelay);
         });
         break;
       case UriLinkType.portForward:
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newPortForward(id!, false,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              forceRelay: forceRelay);
         });
         break;
       case UriLinkType.rdp:
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newPortForward(id!, true,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              forceRelay: forceRelay);
         });
         break;
       case UriLinkType.terminal:
         Future.delayed(Duration.zero, () {
           rustDeskWinManager.newTerminal(id!,
               loginMethod: loginMethod,
-              password: password, forceRelay: forceRelay);
+              password: password,
+              forceRelay: forceRelay);
         });
         break;
     }
@@ -2507,20 +2580,28 @@ List<String>? urlLinkToCmdArgs(Uri uri) {
     if (command == '--file-transfer') {
       connect(Get.context!, id,
           loginMethod: loginMethod,
-          isFileTransfer: true, forceRelay: forceRelay, password: password);
+          isFileTransfer: true,
+          forceRelay: forceRelay,
+          password: password);
     } else if (command == '--view-camera') {
       connect(Get.context!, id,
           loginMethod: loginMethod,
-          isViewCamera: true, forceRelay: forceRelay, password: password);
+          isViewCamera: true,
+          forceRelay: forceRelay,
+          password: password);
     } else if (command == '--terminal') {
       connect(Get.context!, id,
           loginMethod: loginMethod,
-          isTerminal: true, forceRelay: forceRelay, password: password);
+          isTerminal: true,
+          forceRelay: forceRelay,
+          password: password);
     } else if (command == '--terminal-admin') {
       setEnvTerminalAdmin();
       connect(Get.context!, id,
           loginMethod: loginMethod,
-          isTerminal: true, forceRelay: forceRelay, password: password);
+          isTerminal: true,
+          forceRelay: forceRelay,
+          password: password);
     } else {
       // Default to remote desktop for '--connect', '--play', or direct connection
       connect(Get.context!, id,

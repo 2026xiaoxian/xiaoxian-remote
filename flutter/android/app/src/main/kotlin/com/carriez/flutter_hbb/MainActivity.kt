@@ -29,9 +29,11 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.provider.Settings
 import android.webkit.MimeTypeMap
 import android.util.DisplayMetrics
 import androidx.annotation.RequiresApi
+import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import com.hjq.permissions.XXPermissions
@@ -44,6 +46,7 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 
+private const val UPDATER_CHANNEL = "com.xiaoxian.remote/updater"
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -91,6 +94,7 @@ class MainActivity : FlutterActivity() {
             channelTag
         )
         initFlutterChannel(flutterMethodChannel!!)
+        initUpdaterChannel(flutterEngine)
         thread {
             try {
                 setCodecInfo()
@@ -678,6 +682,58 @@ class MainActivity : FlutterActivity() {
                     result.error("-1", "No such method", null)
                 }
             }
+        }
+    }
+
+    private fun initUpdaterChannel(flutterEngine: FlutterEngine) {
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            UPDATER_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "installApk" -> installApk(
+                    (call.arguments as? Map<*, *>)?.get("path") as? String,
+                    result
+                )
+                else -> result.error("-1", "No such method", null)
+            }
+        }
+    }
+
+    private fun installApk(path: String?, result: MethodChannel.Result) {
+        if (path.isNullOrBlank()) {
+            result.error("invalid_path", "Missing APK path", null)
+            return
+        }
+        val apk = File(path)
+        if (!apk.isFile || !apk.canRead()) {
+            result.error("file_not_found", "APK file is missing or unreadable", null)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            !packageManager.canRequestPackageInstalls()
+        ) {
+            try {
+                startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                    data = Uri.parse("package:$packageName")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                })
+            } catch (e: Exception) {
+                Log.e(logTag, "Failed to open unknown app sources settings", e)
+            }
+            result.error("install_permission_required", "请先允许本应用安装未知来源应用，然后重试", null)
+            return
+        }
+        try {
+            val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+            startActivity(Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            })
+            result.success(true)
+        } catch (e: Exception) {
+            Log.e(logTag, "Failed to install APK", e)
+            result.error("install_failed", e.message, null)
         }
     }
 

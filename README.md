@@ -22,9 +22,31 @@
 - `deploy/signaling/`：可选的仅 hbbs 自建信令部署
 - `.github/workflows/xiaoxian-package.yml`：复用上游构建矩阵产出三端安装包
 
+## 安装
+
+安装包发布在本仓库的 GitHub Releases，文件名形如 `xiaoxian-<版本>-<平台>.<扩展名>`。
+
+- **Android**：下载 `xiaoxian-<版本>-android-arm64.apk`，首次安装需允许「安装未知应用」，打开 APK 后按系统安装器提示完成安装。
+- **macOS**：下载 `xiaoxian-<版本>-macos-universal.dmg`（无通用包时为 `-macos-arm64.dmg` 或 `-macos-x86_64.dmg`），打开后将「小闲远程」拖入「应用程序」。首次打开若提示无法验证开发者，右键（或按住 Control 点击）图标选择「打开」，或在「系统设置 → 隐私与安全性」中允许。
+- **Windows**：下载 `xiaoxian-<版本>-windows-x64.exe`（或 `.msi`）并运行；如出现 SmartScreen 提示，选择「更多信息 → 仍要运行」。
+
+## 应用内升级
+
+- 在「设置 → 关于与更新 → 检查更新」中读取本仓库 Releases 的最新版本，与当前版本比较后下载对应平台的安装包。
+- Android：下载完成后调起系统安装器，确认后覆盖安装。
+- Windows / macOS：下载完成后打开安装包（`.exe` / `.msi` / `.dmg`），按提示完成升级。
+- 更新源固定为本仓库 `2026xiaoxian/xiaoxian-remote` 的 GitHub Releases。
+
+## 发布新版本
+
+1. 按需修改版本号后打标签并推送：`git tag xiaoxian-vX.Y.Z && git push origin xiaoxian-vX.Y.Z`。
+2. `Xiaoxian Remote Package` 工作流自动构建 Windows、macOS 与 Android 安装包。
+3. 工作流中的 `release` job 将关键产物重命名（如 `xiaoxian-X.Y.Z-android-arm64.apk`）后发布到该标签的 Release。
+4. 已安装用户可通过「检查更新」获取新版本。
+
 ## 公网连接
 
-默认配置为 `rs-ny.rustdesk.com`，安装后无需填写服务器地址。被控端首页显示设备 ID 与临时密码，控制端输入后即可发起连接；密码验证通过后，被控端还需在本机点击接受。
+默认配置为 `rs-ny.rustdesk.com`，安装后无需填写服务器地址。被控端首页显示设备 ID 与临时密码，控制端输入后即可发起连接；默认密码验证通过后直接进入控制，无需被控端确认（可在设置中切换为点击确认）。
 
 官方公共服务负责设备注册、连接撮合及必要时的中继转发，其可用性与服务政策由 RustDesk 公共服务决定。`deploy/signaling/` 中的仅 hbbs 配置保留为可选部署方式，不提供中继，严格 NAT 环境下可能无法连接。
 
@@ -39,7 +61,8 @@ CI 复用上游 `flutter-build.yml`，未配置签名密钥时产出未签名安
 
 ## 已知限制
 
-- 未进行真机性能验收（首帧、延迟、带宽）与三端安装包签名
+- 未进行真机性能验收（首帧、延迟、带宽）
+- 安装包未使用商业证书签名（Android 使用调试签名，Windows/macOS 未签名），安装时系统会提示来源不明，需在系统中手动允许
 - Windows MSI 的产品显示名仍沿用上游 `RustDesk`（应用内、窗口标题与文件属性已改为 Xiaoxian Remote / 小闲远程）；彻底改名需同步调整可执行文件名与签名配置
 - 公网控制码连接依赖 RustDesk 官方公共服务，公共注册或中继不可用时会连接失败
 - 上游功能中的文件传输、语音、录制、账号体系不在本期范围

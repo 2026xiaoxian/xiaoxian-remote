@@ -75,14 +75,15 @@ pub fn has_valid_password() -> bool {
 }
 
 pub fn approve_mode() -> ApproveMode {
-    let mode = Config::get_option("approve-mode");
-    if mode == "password" {
-        ApproveMode::Password
-    } else if mode == "both" {
-        ApproveMode::Both
-    } else {
-        // This edition requires a local click to accept, even when a password is set.
-        ApproveMode::Click
+    approve_mode_from_option(&Config::get_option("approve-mode"))
+}
+
+fn approve_mode_from_option(mode: &str) -> ApproveMode {
+    match mode {
+        "click" => ApproveMode::Click,
+        // "password-click" is the custom-client alias for "both".
+        "both" | "password-click" => ApproveMode::Both,
+        _ => ApproveMode::Password,
     }
 }
 
@@ -648,5 +649,24 @@ mod test {
         assert_eq!(decrypted, data);
         assert!(success);
         assert!(!store);
+    }
+}
+
+#[cfg(test)]
+mod approve_mode_tests {
+    use super::*;
+
+    #[test]
+    fn test_approve_mode_default_is_password() {
+        assert_eq!(approve_mode_from_option(""), ApproveMode::Password);
+        assert_eq!(approve_mode_from_option("password"), ApproveMode::Password);
+        assert_eq!(approve_mode_from_option("unknown"), ApproveMode::Password);
+    }
+
+    #[test]
+    fn test_approve_mode_explicit_modes() {
+        assert_eq!(approve_mode_from_option("click"), ApproveMode::Click);
+        assert_eq!(approve_mode_from_option("both"), ApproveMode::Both);
+        assert_eq!(approve_mode_from_option("password-click"), ApproveMode::Both);
     }
 }

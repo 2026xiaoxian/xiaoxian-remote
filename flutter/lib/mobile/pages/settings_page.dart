@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
+import '../../common/widgets/update_card.dart';
 import '../../consts.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
@@ -66,6 +67,25 @@ KeepScreenOn optionToKeepScreenOn(String value) {
     default:
       return KeepScreenOn.duringControlled;
   }
+}
+
+SettingsThemeData _xSettingsTheme({required bool isDark}) {
+  return SettingsThemeData(
+    settingsListBackground:
+        isDark ? XColors.pageBackgroundDark : XColors.pageBackground,
+    settingsSectionBackground: isDark ? XColors.surfaceDark : XColors.surface,
+    titleTextColor: isDark ? XColors.textSecondaryDark : XColors.textSecondary,
+    settingsTileTextColor:
+        isDark ? XColors.textPrimaryDark : XColors.textPrimary,
+    tileDescriptionTextColor:
+        isDark ? XColors.textSecondaryDark : XColors.textSecondary,
+    leadingIconsColor:
+        isDark ? XColors.textSecondaryDark : XColors.textSecondary,
+    inactiveTitleColor:
+        isDark ? XColors.textSecondaryDark : XColors.textSecondary,
+    inactiveSubtitleColor: isDark ? XColors.dividerDark : XColors.divider,
+    tileHighlightColor: isDark ? XColors.dividerDark : XColors.divider,
+  );
 }
 
 class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
@@ -299,10 +319,6 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             alignment: Alignment.center,
             child: loadPowered(context),
           ),
-        Align(
-          alignment: Alignment.center,
-          child: loadLogo(),
-        )
       ],
     ));
     final List<AbstractSettingsTile> enhancementsTiles = [];
@@ -1104,7 +1120,16 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
             )
           ],
         ),
+        SettingsSection(
+          title: Text('关于与更新'),
+          tiles: [
+            SettingsTile(title: const UpdateCard()),
+          ],
+        ),
       ],
+      lightTheme: _xSettingsTheme(isDark: false),
+      darkTheme: _xSettingsTheme(isDark: true),
+      contentPadding: const EdgeInsets.only(bottom: XSpacing.xl),
     );
     return settings;
   }

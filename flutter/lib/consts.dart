@@ -726,3 +726,62 @@ extension WindowsTargetExt on int {
 }
 
 const kCheckSoftwareUpdateFinish = 'check_software_update_finish';
+
+// ============================== design tokens ==============================
+
+/// [XColors] holds the brand and semantic colors of the Xiaoxian UI.
+///
+/// The plain members are the light values; the `dark` suffix members are the
+/// matching values for the dark theme.
+class XColors {
+  XColors._();
+
+  static const Color primary = Color(0xFF0071FF);
+
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF64748B);
+  static const Color divider = Color(0xFFE2E8F0);
+  static const Color pageBackground = Color(0xFFF7F9FC);
+  static const Color surface = Colors.white;
+
+  static const Color textPrimaryDark = Color(0xFFF1F5F9);
+  static const Color textSecondaryDark = Color(0xFF94A3B8);
+  static const Color dividerDark = Color(0xFF2A2F3A);
+  static const Color pageBackgroundDark = Color(0xFF12141A);
+  static const Color surfaceDark = Color(0xFF1A1D24);
+}
+
+/// [XRadii] holds the corner radii of the Xiaoxian UI.
+class XRadii {
+  XRadii._();
+
+  static const double card = 12;
+  static const double input = 8;
+  static const double overlay = 16;
+}
+
+/// [XSpacing] holds the spacing steps of the Xiaoxian UI.
+class XSpacing {
+  XSpacing._();
+
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16;
+  static const double xl = 24;
+}
+
+/// [XText] holds the text styles of the Xiaoxian UI. Colors come from the
+/// active theme so the same style works in light and dark mode.
+class XText {
+  XText._();
+
+  static const TextStyle title =
+      TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+  static const TextStyle sectionHeader =
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+  static const TextStyle body = TextStyle(fontSize: 14);
+  static const TextStyle caption = TextStyle(fontSize: 12);
+  static const TextStyle button =
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w500);
+}

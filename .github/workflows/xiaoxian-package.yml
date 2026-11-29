@@ -20,3 +20,113 @@ jobs:
       upload-tag: ${{ github.ref_name }}
       publish-update-metadata: false
     secrets: inherit
+
+  release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/xiaoxian-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Resolve version from tag
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#xiaoxian-v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download macOS artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: "*macos*"
+          path: artifacts/macos
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        continue-on-error: true
+        with:
+          pattern: "*.apk"
+          path: artifacts/android
+
+      - name: Collect release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist assets
+
+          find_one() {
+            find "$1" -type f -name "$2" 2>/dev/null | head -n 1 || true
+          }
+
+          # Android: the signed arm64-v8a APK is uploaded as an artifact when
+          # Android signing is configured; otherwise the same run publishes a
+          # universal APK (which contains arm64-v8a) to the release.
+          apk="$(find artifacts/android -type f -name '*aarch64*.apk' 2>/dev/null | head -n 1 || true)"
+          if [ -z "$apk" ]; then
+            apk="$(find artifacts/android -type f -name '*arm64*.apk' 2>/dev/null | head -n 1 || true)"
+          fi
+          if [ -z "$apk" ]; then
+            gh release download "$TAG" --pattern 'rustdesk-*universal*.apk' --dir assets --clobber || true
+            apk="$(find_one assets '*universal*.apk')"
+          fi
+          if [ -n "$apk" ]; then
+            cp "$apk" "dist/xiaoxian-${VERSION}-android-arm64.apk"
+          fi
+
+          # macOS: prefer a universal dmg, otherwise keep per-arch dmgs.
+          universal="$(find artifacts/macos -type f -name '*.dmg' 2>/dev/null | grep -i universal | head -n 1 || true)"
+          x64="$(find artifacts/macos -type f -name '*.dmg' 2>/dev/null | grep -Ei 'x86_64|amd64' | grep -vi universal | head -n 1 || true)"
+          arm="$(find artifacts/macos -type f -name '*.dmg' 2>/dev/null | grep -Ei 'aarch64|arm64' | grep -vi universal | head -n 1 || true)"
+          if [ -n "$universal" ]; then
+            cp "$universal" "dist/xiaoxian-${VERSION}-macos-universal.dmg"
+          fi
+          if [ -n "$x64" ]; then
+            cp "$x64" "dist/xiaoxian-${VERSION}-macos-x86_64.dmg"
+          fi
+          if [ -n "$arm" ]; then
+            cp "$arm" "dist/xiaoxian-${VERSION}-macos-arm64.dmg"
+          fi
+
+          # Windows: the x86_64 installers are published to the release by the
+          # reused build workflow; pull them back to rename for the updater.
+          gh release download "$TAG" \
+            --pattern 'rustdesk-*-x86_64.exe' \
+            --pattern 'rustdesk-*-x86_64.msi' \
+            --dir assets --clobber || true
+          exe="$(find_one assets '*x86_64.exe')"
+          msi="$(find_one assets '*x86_64.msi')"
+          if [ -n "$exe" ]; then
+            cp "$exe" "dist/xiaoxian-${VERSION}-windows-x64.exe"
+          fi
+          if [ -n "$msi" ]; then
+            cp "$msi" "dist/xiaoxian-${VERSION}-windows-x64.msi"
+          fi
+
+          ls -lh dist
+
+      - name: Publish release
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: 小闲远程 ${{ steps.version.outputs.value }}
+          body: |
+            ## 小闲远程 ${{ steps.version.outputs.value }}
+
+            ### 下载与升级
+
+            - Android：`xiaoxian-${{ steps.version.outputs.value }}-android-arm64.apk`，打开后由系统安装器完成覆盖安装。
+            - macOS：`xiaoxian-${{ steps.version.outputs.value }}-macos-universal.dmg`（无通用包时为 `-macos-arm64.dmg` 或 `-macos-x86_64.dmg`），打开 dmg 后将「小闲远程」拖入「应用程序」。
+            - Windows：`xiaoxian-${{ steps.version.outputs.value }}-windows-x64.exe`（或 `.msi`），运行安装程序完成升级。
+
+            已安装的用户可在「设置 → 关于与更新 → 检查更新」中直接获取本版本。
+
+            安装包未使用商业证书签名，系统可能提示来源不明或未知开发者，请按提示允许安装。
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: false
+          files: |
+            dist/*.apk
+            dist/*.dmg
+            dist/*.exe
+            dist/*.msi

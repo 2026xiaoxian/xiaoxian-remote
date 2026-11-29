@@ -449,6 +449,7 @@ class _RawTouchGestureDetectorRegionState
   // scale + pan event
   onTwoFingerScaleStart(ScaleStartDetails d) {
     _lastTapDownDetails = null;
+    _mouseScrollIntegral = 0;
     if (isNotTouchBasedDevice()) {
       return;
     }
@@ -488,10 +489,25 @@ class _RawTouchGestureDetectorRegionState
       }
     } else {
       // mobile
-      ffi.canvasModel.updateScale(d.scale / _scale, d.focalPoint);
+      // A two-finger vertical swipe without pinching scrolls the remote side,
+      // while horizontal movement still pans the canvas.
+      final delta = d.focalPointDelta;
+      final isPinching = (d.scale - 1.0).abs() >= 0.05;
+      if (!isPinching && !widget.isCamera && delta.dy.abs() > delta.dx.abs()) {
+        _mouseScrollIntegral += delta.dy / 4;
+        if (_mouseScrollIntegral > 1) {
+          inputModel.scroll(1);
+          _mouseScrollIntegral = 0;
+        } else if (_mouseScrollIntegral < -1) {
+          inputModel.scroll(-1);
+          _mouseScrollIntegral = 0;
+        }
+      } else {
+        ffi.canvasModel.updateScale(d.scale / _scale, d.focalPoint);
+        ffi.canvasModel.panX(delta.dx);
+        ffi.canvasModel.panY(delta.dy);
+      }
       _scale = d.scale;
-      ffi.canvasModel.panX(d.focalPointDelta.dx);
-      ffi.canvasModel.panY(d.focalPointDelta.dy);
     }
   }
 

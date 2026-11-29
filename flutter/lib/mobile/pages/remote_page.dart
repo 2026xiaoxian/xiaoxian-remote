@@ -28,6 +28,8 @@ import '../widgets/custom_scale_widget.dart';
 
 final initText = '1' * 1024;
 
+enum _ScreenOrientationMode { auto, portrait, landscape }
+
 // Workaround for Android (default input method, Microsoft SwiftKey keyboard) when using physical keyboard.
 // When connecting a physical keyboard, `KeyEvent.physicalKey.usbHidUsage` are wrong is using Microsoft SwiftKey keyboard.
 // https://github.com/flutter/flutter/issues/159384
@@ -93,6 +95,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   bool _showGestureHelp = false;
   String _value = '';
   Orientation? _currentOrientation;
+  _ScreenOrientationMode _orientationMode = _ScreenOrientationMode.auto;
   final _uniqueKey = UniqueKey();
   Timer? _iosKeyboardWorkaroundTimer;
 
@@ -214,6 +217,9 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     gFFI.dialogManager.dismissAll();
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);
+    if (isMobile) {
+      SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+    }
     WakelockManager.disable(_uniqueKey);
     await keyboardSubscription.cancel();
     removeSharedStates(widget.id);
@@ -602,6 +608,47 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     );
   }
 
+  IconData get _orientationModeIcon => switch (_orientationMode) {
+        _ScreenOrientationMode.auto => Icons.screen_rotation,
+        _ScreenOrientationMode.portrait => Icons.stay_current_portrait,
+        _ScreenOrientationMode.landscape => Icons.stay_current_landscape,
+      };
+
+  String get _orientationModeLabel => switch (_orientationMode) {
+        _ScreenOrientationMode.auto => translate('Auto'),
+        _ScreenOrientationMode.portrait => translate('Portrait'),
+        _ScreenOrientationMode.landscape => translate('Landscape'),
+      };
+
+  void _setOrientationMode(_ScreenOrientationMode mode) {
+    if (_orientationMode == mode) return;
+    setState(() => _orientationMode = mode);
+    if (!isMobile) return;
+    switch (mode) {
+      case _ScreenOrientationMode.auto:
+        SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+        break;
+      case _ScreenOrientationMode.portrait:
+        SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+        break;
+      case _ScreenOrientationMode.landscape:
+        SystemChrome.setPreferredOrientations([
+          DeviceOrientation.landscapeLeft,
+          DeviceOrientation.landscapeRight,
+        ]);
+        break;
+    }
+  }
+
+  void _toggleOrientationMode() {
+    final next = switch (_orientationMode) {
+      _ScreenOrientationMode.auto => _ScreenOrientationMode.portrait,
+      _ScreenOrientationMode.portrait => _ScreenOrientationMode.landscape,
+      _ScreenOrientationMode.landscape => _ScreenOrientationMode.auto,
+    };
+    _setOrientationMode(next);
+  }
+
   Widget getBottomAppBar() {
     final ffiModel = Provider.of<FfiModel>(context);
     return BottomAppBar(
@@ -627,6 +674,12 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                         setState(() => _showEdit = false);
                         showOptions(context, widget.id, gFFI.dialogManager);
                       },
+                    ),
+                    IconButton(
+                      color: Colors.white,
+                      tooltip: _orientationModeLabel,
+                      icon: Icon(_orientationModeIcon),
+                      onPressed: _toggleOrientationMode,
                     )
                   ] +
                   (isWebDesktop || ffiModel.viewOnly || !ffiModel.keyboard
