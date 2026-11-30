@@ -1405,7 +1405,11 @@ class FfiModel with ChangeNotifier {
       } else {
         final optSession = await bind.sessionGetOption(
             sessionId: sessionId, arg: kOptionTouchMode);
-        _touchMode = optSession != '';
+        // Mobile controllers default to touch mode so a tap clicks where it
+        // lands; desktop controllers keep the previous mouse/trackpad default.
+        _touchMode = (optSession == null || optSession.isEmpty)
+            ? isMobile
+            : optSession == 'Y';
       }
     }
     if (isMobile) {

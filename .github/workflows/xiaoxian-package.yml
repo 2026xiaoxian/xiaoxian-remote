@@ -89,20 +89,23 @@ jobs:
             cp "$arm" "dist/xiaoxian-${VERSION}-macos-arm64.dmg"
           fi
 
-          # Windows: the x86_64 installers are published to the release by the
-          # reused build workflow; pull them back to rename for the updater.
-          gh release download "$TAG" \
-            --pattern 'rustdesk-*-x86_64.exe' \
-            --pattern 'rustdesk-*-x86_64.msi' \
-            --dir assets --clobber || true
-          exe="$(find_one assets '*x86_64.exe')"
-          msi="$(find_one assets '*x86_64.msi')"
-          if [ -n "$exe" ]; then
-            cp "$exe" "dist/xiaoxian-${VERSION}-windows-x64.exe"
-          fi
-          if [ -n "$msi" ]; then
-            cp "$msi" "dist/xiaoxian-${VERSION}-windows-x64.msi"
-          fi
+          # Windows: the x86_64 installers are published to this tag's release by
+          # the reused build workflow; rename them in place for the updater.
+          renamed=0
+          while read -r asset_id asset_name; do
+            [ -z "$asset_id" ] && continue
+            case "$asset_name" in
+              *.exe) ext=exe ;;
+              *.msi) ext=msi ;;
+              *) continue ;;
+            esac
+            if gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" \
+              -f name="xiaoxian-${VERSION}-windows-x64.${ext}" >/dev/null; then
+              renamed=$((renamed + 1))
+            fi
+          done < <(gh release view "$TAG" --json assets \
+            --jq '.assets[] | select(.name | test("x86_64\\.(exe|msi)$")) | "\(.id) \(.name)"')
+          echo "renamed Windows assets: $renamed"
 
           ls -lh dist
 
