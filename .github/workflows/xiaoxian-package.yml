@@ -68,7 +68,7 @@ jobs:
             apk="$(find artifacts/android -type f -name '*arm64*.apk' 2>/dev/null | head -n 1 || true)"
           fi
           if [ -z "$apk" ]; then
-            gh release download "$TAG" --pattern 'rustdesk-*universal*.apk' --dir assets --clobber || true
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'rustdesk-*universal*.apk' --dir assets --clobber || true
             apk="$(find_one assets '*universal*.apk')"
           fi
           if [ -n "$apk" ]; then
@@ -103,7 +103,7 @@ jobs:
               -f name="xiaoxian-${VERSION}-windows-x64.${ext}" >/dev/null; then
               renamed=$((renamed + 1))
             fi
-          done < <(gh release view "$TAG" --json assets \
+          done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
             --jq '.assets[] | select(.name | test("x86_64\\.(exe|msi)$")) | "\(.id) \(.name)"')
           echo "renamed Windows assets: $renamed"
 
