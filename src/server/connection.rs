@@ -31,7 +31,7 @@ use hbb_common::{
     config::{
         self, decode_permanent_password_h1_from_storage, decode_preset_password_h1_from_storage,
         local_permanent_password_storage_is_usable_for_auth,
-        preset_permanent_password_storage_is_usable_for_auth, Config,
+        preset_permanent_password_storage_is_usable_for_auth, Config, PeerConfig,
     },
     futures::{SinkExt, StreamExt},
     get_time, get_version_number,
@@ -521,6 +521,47 @@ fn drm_can_serve_login_screen() -> bool {
 #[cfg(all(target_os = "linux", not(feature = "drm")))]
 fn drm_can_serve_login_screen() -> bool {
     false
+}
+
+/// Peer-config key for a controller record. The prefix keeps controller
+/// records from colliding with the record of the same device when it is also
+/// used as a normal peer.
+fn controller_record_id(id: &str) -> String {
+    format!("controller:{id}")
+}
+
+/// Keep the controller record list bounded. Blacklisted entries are retained.
+fn prune_controller_records() {
+    const MAX_CONTROLLERS: usize = 200;
+    let controllers: Vec<_> = PeerConfig::peers(None)
+        .into_iter()
+        .filter(|(_, _, p)| {
+            p.options
+                .get("role")
+                .map(|r| r.as_str() == "controller")
+                .unwrap_or(false)
+        })
+        .collect();
+    let total = controllers.len();
+    if total <= MAX_CONTROLLERS {
+        return;
+    }
+    let mut removable: Vec<_> = controllers
+        .into_iter()
+        .filter(|(_, _, p)| {
+            p.options
+                .get("blacklisted")
+                .map(|v| v.as_str() != "Y")
+                .unwrap_or(true)
+        })
+        .collect();
+    removable.sort_by_key(|(_, modified, _)| *modified);
+    for (id, _, _) in removable
+        .into_iter()
+        .take(total - MAX_CONTROLLERS)
+    {
+        PeerConfig::remove(&id);
+    }
 }
 
 impl Connection {
@@ -1907,6 +1948,32 @@ impl Connection {
         self.lr.trusted_device_v2_token.clear();
         self.authorized = true;
         self.unauthorized_id = None;
+        if !self.lr.my_id.is_empty() {
+            let record_id = controller_record_id(&self.lr.my_id);
+            let is_new = !PeerConfig::exists(&record_id);
+            let mut peer = PeerConfig::load(&record_id);
+            peer.info.platform = if self.lr.my_platform.is_empty() {
+                "Unknown".to_owned()
+            } else {
+                self.lr.my_platform.clone()
+            };
+            peer.info.hostname = self.lr.my_name.clone();
+            peer.options.insert("role".to_owned(), "controller".to_owned());
+            peer.options
+                .insert("controller-id".to_owned(), self.lr.my_id.clone());
+            peer.options
+                .insert("controller-name".to_owned(), self.lr.my_name.clone());
+            peer.options.insert(
+                "controller-platform".to_owned(),
+                self.lr.my_platform.clone(),
+            );
+            peer.options
+                .insert("controller-last-seen".to_owned(), get_time().to_string());
+            peer.store(&record_id);
+            if is_new {
+                prune_controller_records();
+            }
+        }
         // One-time means gone once it has let a peer in, not once that peer
         // leaves. This session's later logins come in on the password the
         // session remembers, so they are not affected.
@@ -2905,6 +2972,22 @@ impl Connection {
         }
         // After handling CloseReason messages, proceed to process other message types
         if let Some(message::Union::LoginRequest(lr)) = msg.union {
+            if !lr.my_id.is_empty()
+                && PeerConfig::load(&controller_record_id(&lr.my_id))
+                    .options
+                    .get("blacklisted")
+                    .map(|v| v.as_str() == "Y")
+                    .unwrap_or(false)
+            {
+                hbb_common::throttled_log!(
+                    Duration::from_secs(60),
+                    warn,
+                    "Rejected blacklisted peer: {}",
+                    lr.my_id
+                );
+                self.send_login_error("Blocked by the controlled device").await;
+                return false;
+            }
             if !self.check_login_scope(&lr).await {
                 return false;
             }
@@ -3040,9 +3123,16 @@ impl Connection {
                 crate::get_builtin_option(keys::OPTION_ALLOW_LOGON_SCREEN_PASSWORD) == "Y"
                     && is_logon();
 
+            let password_provided = !lr.password.is_empty();
+            let approve_mode = if password_provided {
+                ApproveMode::Password
+            } else {
+                password::approve_mode()
+            };
+
             // Click approval does not skip password validation: a wrong password is rejected
             // and counted before the local accept prompt is shown.
-            if password::approve_mode() == ApproveMode::Click
+            if approve_mode == ApproveMode::Click
                 && !lr.password.is_empty()
                 && !allow_logon_screen_password
             {
@@ -3061,8 +3151,8 @@ impl Connection {
                 self.update_failure_with_scope(failure, true, 0, FailureScope::Default);
             }
 
-            if (password::approve_mode() == ApproveMode::Click && !allow_logon_screen_password)
-                || password::approve_mode() == ApproveMode::Both && !password::has_valid_password()
+            if (approve_mode == ApproveMode::Click && !allow_logon_screen_password)
+                || approve_mode == ApproveMode::Both && !password::has_valid_password()
             {
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
@@ -3084,9 +3174,7 @@ impl Connection {
                     return false;
                 }
                 self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
-            } else if lr.password.is_empty()
-                && password::approve_mode() != ApproveMode::Password
-            {
+            } else if lr.password.is_empty() && approve_mode != ApproveMode::Password {
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 if should_use_terminal_os_login_scope(self.terminal, &lr.os_login.username) {
                     if let Some(keep_alive) = self.prepare_terminal_login_for_authorization().await

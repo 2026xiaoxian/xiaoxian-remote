@@ -1354,6 +1354,7 @@ pub fn session_add(
         None
     };
 
+    let remember_password = !preset_password.is_empty();
     let session: Session<FlutterHandler> = Session {
         password: preset_password,
         server_keyboard_enabled: Arc::new(RwLock::new(true)),
@@ -1379,6 +1380,9 @@ pub fn session_add(
         conn_token,
         login_method,
     );
+    if remember_password {
+        session.lc.write().unwrap().remember = true;
+    }
 
     let session = Arc::new(session.clone());
     sessions::insert_session(session_id.to_owned(), conn_type, session.clone());

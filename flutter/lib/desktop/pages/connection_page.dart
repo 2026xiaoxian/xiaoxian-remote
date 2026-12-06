@@ -212,6 +212,8 @@ class _ConnectionPageState extends State<ConnectionPage>
   final TextEditingController _idEditingController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _hasSavedPassword = false;
+  Timer? _savedPasswordCheck;
 
   String selectedConnectionType = 'Connect';
 
@@ -236,6 +238,7 @@ class _ConnectionPageState extends State<ConnectionPage>
           setState(() {
             _idController.id = lastRemoteId;
           });
+          _scheduleSavedPasswordCheck();
         }
       });
     }
@@ -246,6 +249,7 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   void dispose() {
+    _savedPasswordCheck?.cancel();
     _idController.dispose();
     windowManager.removeListener(this);
     _allPeersLoader.clear();
@@ -310,6 +314,31 @@ class _ConnectionPageState extends State<ConnectionPage>
     }
   }
 
+  void _scheduleSavedPasswordCheck() {
+    _savedPasswordCheck?.cancel();
+    _savedPasswordCheck = Timer(
+        const Duration(milliseconds: 400), _refreshSavedPassword);
+  }
+
+  Future<void> _refreshSavedPassword() async {
+    final id = _idController.id;
+    bool saved = false;
+    if (id.isNotEmpty) {
+      try {
+        saved = await bind.mainPeerHasPassword(id: id);
+      } catch (_) {}
+    }
+    if (!mounted || id != _idController.id) return;
+    if (saved != _hasSavedPassword) setState(() => _hasSavedPassword = saved);
+  }
+
+  Future<void> _forgetSavedPassword() async {
+    final id = _idController.id;
+    if (id.isEmpty) return;
+    await bind.mainForgetPassword(id: id);
+    if (mounted) setState(() => _hasSavedPassword = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final model = Provider.of<PeerTabModel>(context);
@@ -340,19 +369,32 @@ class _ConnectionPageState extends State<ConnectionPage>
     );
   }
 
-  bool get _canConnect =>
-      _idController.text.isNotEmpty &&
-      _passwordController.text.trim().isNotEmpty;
+  bool get _canConnect => _idController.text.isNotEmpty;
 
   /// Callback for the connect button.
   /// Connects to the selected peer.
-  void onConnect(
+  Future<void> onConnect(
       {bool isFileTransfer = false,
       bool isViewCamera = false,
       bool isTerminal = false,
-      bool isTcpTunneling = false}) {
+      bool isTcpTunneling = false}) async {
     var id = _idController.id;
     final password = _passwordController.text.trim();
+    final plainConnect =
+        !isFileTransfer && !isViewCamera && !isTerminal && !isTcpTunneling;
+    if (id.isEmpty) return;
+    if (plainConnect && password.isEmpty && !_hasSavedPassword) {
+      bool saved = false;
+      try {
+        saved = await bind.mainPeerHasPassword(id: id);
+      } catch (_) {}
+      if (!mounted) return;
+      if (!saved) {
+        showToast(translate('Password Required'));
+        return;
+      }
+      setState(() => _hasSavedPassword = true);
+    }
     connect(context, id,
         password: password.isEmpty ? null : password,
         isFileTransfer: isFileTransfer,
@@ -400,7 +442,8 @@ class _ConnectionPageState extends State<ConnectionPage>
     final theme = Theme.of(context);
     final canConnect = _canConnect;
     final passwordMissing = _idController.text.isNotEmpty &&
-        _passwordController.text.trim().isEmpty;
+        _passwordController.text.trim().isEmpty &&
+        !_hasSavedPassword;
     final card = XCard(
       padding: const EdgeInsets.all(XSpacing.lg),
       child: Column(
@@ -474,6 +517,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                     onChanged: (v) {
                       _idController.id = v;
                       setState(() {});
+                      _scheduleSavedPasswordCheck();
                     },
                     onSubmitted: (_) {
                       onConnect();
@@ -485,6 +529,7 @@ class _ConnectionPageState extends State<ConnectionPage>
                 _idController.id = option.id;
                 FocusScope.of(context).unfocus();
               });
+              _scheduleSavedPasswordCheck();
             },
             optionsViewBuilder: (BuildContext context,
                 AutocompleteOnSelected<Peer> onSelected,
@@ -565,6 +610,24 @@ class _ConnectionPageState extends State<ConnectionPage>
                   setState(() => _obscurePassword = !_obscurePassword),
             ),
           ),
+          if (_hasSavedPassword) ...[
+            const SizedBox(height: XSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '已保存密码，可直接连接',
+                    style: XText.caption.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _forgetSavedPassword,
+                  child: const Text('清除密码'),
+                ),
+              ],
+            ),
+          ],
           if (passwordMissing) ...[
             const SizedBox(height: XSpacing.sm),
             Text(

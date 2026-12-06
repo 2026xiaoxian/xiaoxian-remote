@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
@@ -188,23 +190,27 @@ class _HomeConnectPageState extends State<HomeConnectPage> {
   final _idFocusNode = FocusNode();
   bool _obscurePassword = true;
   String? _error;
+  bool _hasSavedPassword = false;
+  Timer? _savedPasswordCheck;
 
   @override
   void initState() {
     super.initState();
     bind.mainLoadRecentPeers();
-    _idController.addListener(_clearError);
+    _idController.addListener(_onIdChanged);
     _passwordController.addListener(_clearError);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final lastRemoteId = await bind.mainGetLastRemoteId();
       if (mounted && lastRemoteId.isNotEmpty && _idController.text.isEmpty) {
         _idController.text = formatID(lastRemoteId);
+        _scheduleSavedPasswordCheck();
       }
     });
   }
 
   @override
   void dispose() {
+    _savedPasswordCheck?.cancel();
     _idController.dispose();
     _passwordController.dispose();
     _idFocusNode.dispose();
@@ -215,19 +221,55 @@ class _HomeConnectPageState extends State<HomeConnectPage> {
     if (_error != null) setState(() => _error = null);
   }
 
-  void _onConnect() {
+  void _onIdChanged() {
+    _clearError();
+    _scheduleSavedPasswordCheck();
+  }
+
+  void _scheduleSavedPasswordCheck() {
+    _savedPasswordCheck?.cancel();
+    _savedPasswordCheck = Timer(
+        const Duration(milliseconds: 400), _refreshSavedPassword);
+  }
+
+  Future<void> _refreshSavedPassword() async {
+    final id = _idController.text.replaceAll(' ', '');
+    bool saved = false;
+    if (id.isNotEmpty) {
+      try {
+        saved = await bind.mainPeerHasPassword(id: id);
+      } catch (_) {}
+    }
+    if (!mounted || id != _idController.text.replaceAll(' ', '')) return;
+    if (saved != _hasSavedPassword) setState(() => _hasSavedPassword = saved);
+  }
+
+  Future<void> _forgetSavedPassword() async {
+    final id = _idController.text.replaceAll(' ', '');
+    if (id.isEmpty) return;
+    await bind.mainForgetPassword(id: id);
+    if (mounted) setState(() => _hasSavedPassword = false);
+  }
+
+  Future<void> _onConnect() async {
     final id = _idController.text.replaceAll(' ', '');
     if (id.isEmpty) {
       setState(() => _error = translate('Enter Remote ID'));
       return;
     }
-    if (_passwordController.text.isEmpty) {
-      setState(() => _error = translate('Please enter your password'));
-      return;
+    final password = _passwordController.text;
+    if (password.isEmpty && !_hasSavedPassword) {
+      final saved = await bind.mainPeerHasPassword(id: id);
+      if (!mounted) return;
+      if (!saved) {
+        setState(() => _error = translate('Please enter your password'));
+        return;
+      }
+      setState(() => _hasSavedPassword = true);
     }
     setState(() => _error = null);
     FocusScope.of(context).unfocus();
-    connect(context, id, password: _passwordController.text);
+    connect(context, id, password: password);
   }
 
   @override
@@ -295,6 +337,24 @@ class _HomeConnectPageState extends State<HomeConnectPage> {
                   setState(() => _obscurePassword = !_obscurePassword),
             ),
           ),
+          if (_hasSavedPassword) ...[
+            const SizedBox(height: XSpacing.sm),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '已保存密码，可直接连接',
+                    style: XText.caption.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _forgetSavedPassword,
+                  child: const Text('清除密码'),
+                ),
+              ],
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: XSpacing.sm),
             Text(
@@ -317,7 +377,7 @@ class _HomeConnectPageState extends State<HomeConnectPage> {
     return ListenableBuilder(
       listenable: gFFI.recentPeersModel,
       builder: (context, _) {
-        final peers = gFFI.recentPeersModel.peers.take(5).toList();
+        final peers = gFFI.recentPeersModel.peers;
         if (peers.isEmpty) {
           return XEmptyState(
             icon: Icons.devices_other_rounded,
